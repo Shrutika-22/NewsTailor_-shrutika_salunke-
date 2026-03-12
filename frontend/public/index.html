@@ -11,6 +11,17 @@
     <title>NewsTailor — Personalized News, Balanced Perspectives</title>
   </head>
   <body class="bg-dark-950 text-dark-100">
+    <!-- Apply saved theme before first paint to avoid flash -->
+    <script>
+      (function() {
+        var theme = localStorage.getItem('nt-theme') || 'dark';
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/index.jsx"></script>
   </body>

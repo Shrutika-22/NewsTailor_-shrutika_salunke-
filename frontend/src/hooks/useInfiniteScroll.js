@@ -5,6 +5,12 @@ export default function useInfiniteScroll(callback, options = {}) {
   const observerRef = useRef(null);
   const sentinelRef = useRef(null);
 
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
   const setSentinelRef = useCallback(
     (node) => {
       if (observerRef.current) {
@@ -20,8 +26,8 @@ export default function useInfiniteScroll(callback, options = {}) {
 
       observerRef.current = new IntersectionObserver(
         (entries) => {
-          if (entries[0].isIntersecting) {
-            callback();
+          if (entries[0].isIntersecting && callbackRef.current) {
+            callbackRef.current();
           }
         },
         { threshold, rootMargin }
@@ -29,7 +35,7 @@ export default function useInfiniteScroll(callback, options = {}) {
 
       observerRef.current.observe(node);
     },
-    [callback, threshold, rootMargin]
+    [threshold, rootMargin]
   );
 
   useEffect(() => {
