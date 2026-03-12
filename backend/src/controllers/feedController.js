@@ -6,11 +6,13 @@ exports.getFeed = async (req, res, next) => {
     const userId = req.user.id;
     const limit = parseInt(req.query.limit) || 10;
     const page = parseInt(req.query.page) || 1;
+    const skip = (page - 1) * limit;
+    const mlLimit = Math.max(50, skip + limit); // Fetch enough to cover the requested page
 
     let mlResponse;
     try {
       mlResponse = await apiClient.get(`/recommend/${userId}`, {
-        params: { limit },
+        params: { limit: mlLimit },
       });
     } catch (mlError) {
       console.error('[Feed] ML Engine error:', mlError.message);
@@ -37,7 +39,10 @@ exports.getFeed = async (req, res, next) => {
     }
 
     const mlData = mlResponse.data;
-    const articleIds = mlData.articles.map((a) => a.articleId);
+    
+    // Apply pagination to the ML results
+    const paginatedArticles = mlData.articles.slice(skip, skip + limit);
+    const articleIds = paginatedArticles.map((a) => a.articleId);
 
     const fullArticles = await Article.find({ articleId: { $in: articleIds } }).lean();
     const articleMap = {};
@@ -45,7 +50,7 @@ exports.getFeed = async (req, res, next) => {
       articleMap[a.articleId] = a;
     });
 
-    const enrichedArticles = mlData.articles.map((rec) => {
+    const enrichedArticles = paginatedArticles.map((rec) => {
       const full = articleMap[rec.articleId] || {};
       return {
         _id: full._id,
