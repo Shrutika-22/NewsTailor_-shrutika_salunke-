@@ -1,0 +1,89 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: newstailor-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - newstailor-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ml-engine:
+    build:
+      context: ./ml-engine
+      dockerfile: Dockerfile
+    container_name: newstailor-ml-engine
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/newstailor
+      - DATABASE_NAME=newstailor
+      - MODEL_NAME=all-MiniLM-L6-v2
+      - FAISS_INDEX_PATH=data/faiss_index.bin
+      - EMBEDDINGS_PATH=data/embeddings.npy
+      - LDA_MODEL_PATH=data/lda_model.pkl
+      - SVD_MODEL_PATH=data/svd_model.pkl
+      - ARTICLES_PATH=data/articles.json
+      - DIVERSITY_ENTROPY_THRESHOLD=0.6
+      - CF_DEFAULT_WEIGHT=0.7
+      - CBF_DEFAULT_WEIGHT=0.3
+      - COLD_START_THRESHOLD=20
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      - ml_data:/app/data
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - newstailor-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: newstailor-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongodb:27017/newstailor
+      - JWT_SECRET=newstailor_production_jwt_secret_key_2024
+      - JWT_EXPIRES_IN=7d
+      - ML_ENGINE_URL=http://ml-engine:8000
+      - FRONTEND_URL=http://localhost:3000
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      ml-engine:
+        condition: service_started
+    networks:
+      - newstailor-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: newstailor-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - newstailor-network
+
+volumes:
+  mongodb_data:
+    driver: local
+  ml_data:
+    driver: local
+
+networks:
+  newstailor-network:
+    driver: bridge

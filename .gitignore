@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pkl
+venv/
+.env
+
+# Large data files
+ml-engine/data/embeddings.npy
+ml-engine/data/faiss_index.bin
+ml-engine/data/articles.json
+ml-engine/data/lda_model.pkl
+ml-engine/data/svd_model.pkl
+
+# Node
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Docker
+mongo-data/
+
+# Build
+frontend/build/
+dist/
+*.log
